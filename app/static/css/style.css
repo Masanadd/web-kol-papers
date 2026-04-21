@@ -1,0 +1,244 @@
+body { font-family: Arial, sans-serif; background:#f5f7fb; color:#333; padding: 0.5rem; }
+nav { padding: 8px 0; margin-bottom: 0.5rem; }
+nav a { margin-right: 0.8rem; color:#1f5fc2; text-decoration:none; }
+nav a:hover { text-decoration: underline; }
+.card { max-width: 360px; padding: 1rem; border: 1px solid #ccc; background:white; border-radius: 8px; }
+label { display:block; margin-top:0.5rem; }
+input, button { font-size: 1rem; width: 100%; margin-top:0.3rem; box-sizing:border-box; }
+button { background:#1f5fc2; color:white; border:none; cursor:pointer; padding:.6rem; border-radius: 4px; }
+button:hover { background:#164b95; }
+.flash li { list-style:none; color:#b00020; }
+#pdf-viewer { border:1px solid #bbb; background:#fff; padding:5px; text-align:center; }
+#pdf-container {
+  overflow: auto;
+  max-height: calc(100vh - 120px);
+  cursor: grab;
+  border: 1px solid #ddd;
+  background: #f9f9f9;
+  position: relative;
+}
+#pdf-container.grabbing { cursor: grabbing; }
+#hotspot-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+}
+.hotspot {
+  position: absolute;
+  border: 2px dashed #ff9900;
+  background: rgba(255, 153, 0, 0.2);
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.hotspot.editing {
+  opacity: 1;
+}
+.hotspot:hover {
+  border-color: #ff5500;
+  background: rgba(255, 153, 0, 0.35);
+}
+.hotspot.editing {
+  border: 2px solid #ff5500;
+  background: rgba(255, 153, 0, 0.4);
+  cursor: move;
+  z-index: 10;
+}
+.hotspot-resize-handle {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  background: #ff5500;
+  border: 1px solid white;
+  cursor: nwse-resize;
+  display: none;
+  z-index: 11;
+}
+.hotspot-resize-handle.tl { top: -6px; left: -6px; cursor: nwse-resize; }
+.hotspot-resize-handle.tr { top: -6px; right: -6px; cursor: nesw-resize; }
+.hotspot-resize-handle.bl { bottom: -6px; left: -6px; cursor: nesw-resize; }
+.hotspot-resize-handle.br { bottom: -6px; right: -6px; cursor: nwse-resize; }
+.hotspot.editing .hotspot-resize-handle {
+  display: block;
+}
+.hotspot-label {
+  position: absolute;
+  top: -20px;
+  left: 0;
+  background: #ff9900;
+  color: white;
+  font-size: 11px;
+  padding: 2px 4px;
+  border-radius: 2px;
+  white-space: nowrap;
+  display: none;
+}
+.hotspot.editing .hotspot-label {
+  display: block;
+}
+#hotspot-editor-panel {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  background: white;
+  border: 2px solid #ff9900;
+  border-radius: 8px;
+  padding: 12px;
+  z-index: 2100;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.3);
+  max-width: 400px;
+  max-height: 80vh;
+  overflow-y: auto;
+}
+#hotspot-editor-panel h4 {
+  margin: 0 0 8px 0;
+  color: #ff9900;
+}
+#hotspot-editor-panel textarea {
+  width: 100%;
+  height: 120px;
+  font-family: monospace;
+  font-size: 11px;
+  padding: 4px;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  box-sizing: border-box;
+}
+#hotspot-editor-panel button {
+  margin-top: 6px;
+  margin-right: 4px;
+  font-size: 12px;
+}
+#hotspot-editor-panel input {
+  width: 100%;
+  margin: 6px 0;
+  padding: 6px;
+  box-sizing: border-box;
+}
+.modal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 2000;
+}
+.modal.hidden { display: none; }
+.modal-backdrop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.65);
+}
+.modal-content {
+  position: relative;
+  max-width: 90vw;
+  max-height: 90vh;
+  background: #fff;
+  box-shadow: 0 0 16px rgba(0,0,0,0.4);
+  border-radius: 8px;
+  padding: 14px;
+  z-index: 2001;
+}
+.modal-close {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  background: transparent;
+  border: none;
+  font-size: 1.6rem;
+  cursor: pointer;
+}
+.figure-preview-wrapper {
+  max-height: 70vh;
+  overflow: hidden;
+  text-align: center;
+  margin-bottom: 8px;
+}
+#figure-preview {
+  max-width: 100%;
+  max-height: 70vh;
+  transform-origin: center center;
+  transition: transform 0.1s ease-out;
+}
+.figure-zoom-controls {
+  text-align: center;
+}
+.figure-zoom-controls button {
+  margin: 0 6px;
+  width: 34px;
+}
+#viewer-controls { margin-bottom: 10px; }
+#viewer-controls button { margin-right: 4px; }
+
+#pdf-viewer {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+#pdf-container {
+  flex: 1;
+}
+
+.pdf-controls-panel {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 4px;
+  background: rgba(255, 255, 255, 0.1);
+  opacity: 0.2;
+  transition: opacity 0.3s ease, background 0.3s ease, width 0.3s ease;
+  z-index: 100;
+  width: 32px;
+}
+
+.pdf-controls-panel:hover {
+  opacity: 1;
+  background: rgba(255, 255, 255, 0.95);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+  width: 48px;
+}
+
+.pdf-controls-panel.left {
+  left: 0;
+  border-radius: 0 6px 6px 0;
+}
+
+.pdf-controls-panel.right {
+  right: 0;
+  border-radius: 6px 0 0 6px;
+}
+
+.pdf-controls-panel button {
+  width: 100%;
+  height: 36px;
+  padding: 0;
+  background: #1f5fc2;
+  color: white;
+  border: none;
+  border-radius: 4px;
+  font-size: 14px;
+  cursor: pointer;
+  transition: background 0.2s ease;
+}
+
+.pdf-controls-panel button:hover {
+  background: #164b95;
+}
+
+.pdf-controls-panel button:active {
+  background: #0d2d60;
+}
+

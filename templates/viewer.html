@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Visor de Paper</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+</head>
+<body>
+    <h2>Paper del Ensayo Clínico</h2>
+    <p>Bienvenido, {{ current_user.email }}. <a href="{{ url_for('logout') }}">Cerrar Sesión</a></p>
+    <div>
+        <button id="zoom-in">Zoom In</button>
+        <button id="zoom-out">Zoom Out</button>
+        <span id="zoom-level">Zoom: 150%</span>
+    </div>
+    <div id="pdf-container"></div>
+    <script>
+        const url = '/static/paper.pdf';
+        let scale = 1.5;
+        let pdfDoc = null;
+        let pageTimes = [];
+        let currentPage = 0;
+        let lastTime = Date.now();
+        let zoomTime = 0;
+        let zoomCount = 0;
+        let idleTime = 0;
+        let idleCount = 0;
+        let lastZoomCheck = Date.now();
+        let pdfElements = {};
+        let isIdle = false;
+
+        function renderPages() {
+            if (!pdfDoc) return;
+            const container = document.getElementById('pdf-container');
+            container.innerHTML = '';
+            pageTimes = new Array(pdfDoc.numPages).fill(0);
+            for (let pageNum = 1; pageNum <= pdfDoc.numPages; pageNum++) {
+                pdfDoc.getPage(pageNum).then(function(page) {
+                    const viewport = page.getViewport({scale});
+                    const canvas = document.createElement('canvas');
+                    const context = canvas.getContext('2d');
+                    canvas.height = viewport.height;
+                    canvas.width = viewport.width;
+                    canvas.style.marginBottom = '10px';
+                    canvas.addEventListener('click', function(event) {
+                        const rect = canvas.getBoundingClientRect();
+                        const x = event.clientX - rect.left;
+                        const y = event.clientY - rect.top;
+                        // Escalar coordenadas al viewport original
+                        const scaledX = x / scale;
+                        const scaledY = y / scale;
+                        // Determinar elemento
+                        let element = 'other';
+                        if (pdfElements[pageNum]) {
+                            for (let el of pdfElements[pageNum]) {
+                                const [x0, y0, x1, y1] = el.bbox;
+                                if (scaledX >= x0 && scaledX <= x1 && scaledY >= y0 && scaledY <= y1) {
+                                    element = el.type;
+                                    break;
+                                }
+                            }
+                        }
+                        sendEvent('canvas_click', {page: pageNum, x: scaledX, y: scaledY, element: element});
+                    });
+                    container.appendChild(canvas);
+                    page.render({canvasContext: context, viewport});
+                });
+            }
+            document.getElementById('zoom-level').textContent = `Zoom: ${Math.round(scale * 100)}%`;
+        }
+
+        pdfjsLib.getDocument(url).promise.then(function(pdf) {
+            pdfDoc = pdf;
+            renderPages();
+        });
+
+        // Cargar elementos del PDF
+        fetch('/elements').then(r => r.json()).then(data => {
+            pdfElements = data;
+        });
+
+        document.getElementById('zoom-in').addEventListener('click', function() {
+            scale += 0.25;
+            renderPages();
+            zoomCount++;
+            sendEvent('zoom_change', {page: currentPage, level: scale});
+        });
+
+        document.getElementById('zoom-out').addEventListener('click', function() {
+            if (scale > 0.5) {
+                scale -= 0.25;
+                renderPages();
+                zoomCount++;
+                sendEvent('zoom_change', {page: currentPage, level: scale});
+            }
+        });
+
+        // Función para enviar eventos
+        function sendEvent(event, extra) {
+            fetch('/track', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({event: event, ...extra})
+            });
+        }
+
+        // Detección de inactividad
+        let idleTimer;
+        function resetIdle() {
+            clearTimeout(idleTimer);
+            if (isIdle) {
+                sendEvent('idle_end');
+                isIdle = false;
+            }
+            idleTimer = setTimeout(() => {
+                sendEvent('idle_start');
+                isIdle = true;
+                idleCount++;
+            }, 30000);  // 30 segundos
+        }
+
+        // Eventos de actividad
+        window.addEventListener('scroll', resetIdle);
+        document.addEventListener('click', resetIdle);
+        document.getElementById('zoom-in').addEventListener('click', resetIdle);
+        document.getElementById('zoom-out').addEventListener('click', resetIdle);
+        resetIdle();  // Iniciar
+
+        // Intervalo para acumular tiempo en zoom
+        setInterval(() => {
+            const now = Date.now();
+            const delta = (now - lastZoomCheck) / 1000;
+            if (scale > 1.5) {
+                zoomTime += delta;
+            }
+            if (isIdle) {
+                idleTime += delta;
+            }
+            lastZoomCheck = now;
+        }, 1000);
+
+        // Tracking de tiempo por página
+        function updateTime() {
+            const now = Date.now();
+            if (currentPage > 0) {
+                pageTimes[currentPage - 1] += (now - lastTime) / 1000;
+            }
+            lastTime = now;
+        }
+
+        window.addEventListener('scroll', function() {
+            updateTime();
+            const container = document.getElementById('pdf-container');
+            const canvases = container.querySelectorAll('canvas');
+            const scrollTop = window.pageYOffset || document.documentElement.scrollTop;
+            let newPage = 0;
+            for (let i = 0; i < canvases.length; i++) {
+                const rect = canvases[i].getBoundingClientRect();
+                if (rect.top <= window.innerHeight / 2 && rect.bottom >= window.innerHeight / 2) {
+                    newPage = i + 1;
+                    break;
+                }
+            }
+            if (newPage !== currentPage && newPage > 0) {
+                sendEvent('page_view', {page: newPage});
+            }
+            currentPage = newPage;
+        });
+
+        window.addEventListener('beforeunload', function() {
+            updateTime();
+            fetch('/track', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({event: 'time', times: pageTimes})
+            });
+            // Enviar métricas adicionales
+            fetch('/track', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({event: 'zoom_time', extra: zoomTime})
+            });
+            fetch('/track', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({event: 'zoom_count'})
+            });
+            fetch('/track', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({event: 'idle_time', extra: idleTime})
+            });
+        });
+    </script>
+</body>
+</html>

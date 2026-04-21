@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Login{% endblock %}
+{% block content %}
+<div class="card">
+    <h2>Login KOL</h2>
+    <form method="post" action="{{ url_for('auth.login') }}">
+        <label>Email<br><input type="email" name="email" required></label>
+        <label>Password<br><input type="password" name="password" required></label>
+        <label><input type="checkbox" name="remember"> Recordarme (7 días)</label>
+        <button type="submit">Entrar</button>
+    </form>
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <ul class="flash">
+          {% for category, message in messages %}
+            <li class="{{ category }}">{{ message }}</li>
+          {% endfor %}
+        </ul>
+      {% endif %}
+    {% endwith %}
+</div>
+{% endblock %}

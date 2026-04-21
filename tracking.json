@@ -1,0 +1,22 @@
+{
+  "views": 1,
+  "times": [],
+  "events": [
+    {
+      "user": "kol1@example.com",
+      "event": "view",
+      "timestamp": "2026-03-27T16:16:11.658930Z",
+      "extra": {}
+    },
+    {
+      "user": "kol1@example.com",
+      "event": "idle_start",
+      "timestamp": "2026-03-27T16:16:42.257333Z",
+      "extra": {}
+    }
+  ],
+  "zoom_time": 0,
+  "zoom_count": 0,
+  "idle_total_time": 0,
+  "idle_count": 0
+}

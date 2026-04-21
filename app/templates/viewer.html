@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Visor{% endblock %}
+{% block content %}
+<div data-paper-id="{{ paper.id }}">
+<h2 style="margin: 0.5rem 0; font-size: 1.2rem;">Visor de Paper</h2>
+<div id="viewer-controls" style="margin-bottom: 0.5rem;">
+  <span>Página <span id="current-page">1</span> / <span id="total-pages">0</span></span>
+  <span style="margin-left: 2rem;">Zoom <span id="zoom-level">120%</span></span>
+</div>
+<div id="pdf-viewer" style="position: relative;">
+  <div id="pdf-container">
+    <canvas id="pdf-canvas"></canvas>
+  </div>
+  <!-- Barra de controles izquierda (navegación y edición) -->
+  <div id="controls-left" class="pdf-controls-panel left">
+    <button id="prev-page" title="Página anterior">◀</button>
+    <button id="next-page" title="Página siguiente">▶</button>
+    <hr style="width: 90%; border: none; border-top: 1px solid #ccc; margin: 8px 0;">
+    <button id="edit-hotspots" title="Editar hotspots" style="background: #ff9900;">✏️</button>
+  </div>
+  <!-- Barra de controles derecha (zoom) -->
+  <div id="controls-right" class="pdf-controls-panel right">
+    <button id="zoom-out" title="Reducir">−</button>
+    <button id="zoom-in" title="Aumentar">+</button>
+    <button id="reset-zoom" title="Restablecer">●</button>
+  </div>
+</div>
+<div id="figure-modal" class="modal hidden" aria-hidden="true">
+  <div class="modal-backdrop"></div>
+  <div class="modal-content">
+    <button id="figure-close" class="modal-close" aria-label="Cerrar">×</button>
+    <h3 id="figure-title">Figura</h3>
+    <div class="figure-preview-wrapper">
+      <img id="figure-preview" alt="Figura ampliada" />
+    </div>
+    <div class="figure-zoom-controls">
+      <button id="figure-zoom-out">-</button>
+      <span id="figure-zoom-level">100%</span>
+      <button id="figure-zoom-in">+</button>
+    </div>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="{{ url_for('static', filename='js/viewer.js') }}"></script>
+<script>
+  const PAPER_URL = "{{ url_for('main.paper_download', paper_id=paper.id) }}";
+  const SESSION_ID = {{ session_id }};
+  const TRACK_URL = "{{ url_for('tracking.track') }}";
+  initPDFViewer(PAPER_URL, SESSION_ID, TRACK_URL);
+</script>
+</div>
+{% endblock %}

@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% block title %}Métricas{% endblock %}
+{% block content %}
+<h2>Dashboard de métricas</h2>
+<div id="metrics-output">Cargando métricas...</div>
+<script>
+(function(){
+  fetch("{{ url_for('tracking.metrics') }}")
+    .then(r => r.json())
+    .then(d => {
+      const out = document.getElementById('metrics-output');
+      const user = d.user_summary;
+      const engagement = d.engagement;
+      const event = d.event_summary;
+
+      const cards = `
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+        <div style="border:1px solid #ddd; padding:12px; border-radius:6px; width:220px;">Último acceso:<br>${user.last_access || 'n/a'}</div>
+        <div style="border:1px solid #ddd; padding:12px; border-radius:6px; width:220px;">Sesiones:<br>${user.total_sessions}</div>
+        <div style="border:1px solid #ddd; padding:12px; border-radius:6px; width:220px;">Duración media (s):<br>${user.avg_session_duration_sec}</div>
+        <div style="border:1px solid #ddd; padding:12px; border-radius:6px; width:220px;">Tiempo activo (s):<br>${event.active_time_assumed_sec}</div>
+        <div style="border:1px solid #ddd; padding:12px; border-radius:6px; width:220px;">Tiempo inactivo (s):<br>${event.idle_time_assumed_sec}</div>
+        <div style="border:1px solid #ddd; padding:12px; border-radius:6px; width:220px;">Engagement:<br>${engagement.score}%</div>
+      </div>`;
+
+      const sessionsTable = `
+        <h3>Resumen por sesión</h3>
+        <table border="1" cellpadding="4" cellspacing="0">
+          <thead><tr><th>ID</th><th>Inicio</th><th>Fin</th><th>Duración (s)</th></tr></thead>
+          <tbody>${d.session_summary.map(s => `<tr><td>${s.session_id}</td><td>${s.started_at}</td><td>${s.ended_at || 'activo'}</td><td>${s.duration_sec}</td></tr>`).join('')}</tbody>
+        </table>`;
+
+      const pagesTable = `
+        <h3>Resumen por página</h3>
+        <table border="1" cellpadding="4" cellspacing="0">
+          <thead><tr><th>Página</th><th>Vistas</th></tr></thead>
+          <tbody>${d.page_summary.map(p => `<tr><td>${p.page}</td><td>${p.views}</td></tr>`).join('')}</tbody>
+        </table>`;
+
+      const figureTable = `
+        <h3>Resumen por figura</h3>
+        <table border="1" cellpadding="4" cellspacing="0">
+          <thead><tr><th>Figura</th><th>Aperturas</th><th>Tiempo total (s)</th></tr></thead>
+          <tbody>${d.figure_summary.map(f => `<tr><td>${f.figure_id}</td><td>${f.opens}</td><td>${f.total_view_time_sec}</td></tr>`).join('')}</tbody>
+        </table>`;
+
+      const details = `
+      <h3>Datos de engagement</h3>
+      <ul>
+        <li>Páginas vistas: ${engagement.details.pages_viewed}</li>
+        <li>Zooms: ${engagement.details.zooms}</li>
+        <li>Selecciones de texto: ${engagement.details.text_selections}</li>
+        <li>Highlights creados: ${engagement.details.highlights}</li>
+        <li>Figuras abiertas: ${engagement.details.figure_opens}</li>
+      </ul>`;
+
+      out.innerHTML = cards + sessionsTable + pagesTable + figureTable + details;
+    })
+    .catch(e => {
+      document.getElementById('metrics-output').textContent = 'Error cargando métricas: ' + e;
+    });
+})();
+</script>
+{% endblock %}
